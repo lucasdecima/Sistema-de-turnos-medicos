@@ -54,3 +54,9 @@ Un paso a la vez, explicaciones simples en espanol, comandos para Git Bash, nunc
 - No hay carpeta environments/: los ambientes se separan con variables. El estado de Terraform es local y Git lo ignora (tiene contrasenas).
 - SIGUIENTE: etapa 10 (GitHub Actions): ci.yml (en cada PR: dependencias, npm audit, build de imagenes Docker, terraform validate) y deploy-qa/uat/prod.yml (QA automatico; UAT y Prod con aprobacion manual; autenticacion con Google sin guardar claves, a verificar). Los deploy no se pueden probar hasta abrir la cuenta.
 - Pendiente despues: abrir cuenta GCP (6), desplegar (7), monitoreo y seguridad (11), completar costos (12), documento final (13).
+
+## Actualizacion (etapa 10 parcial: CI hecho)
+- .github/workflows/ci.yml: en cada Pull Request a main y en cada push a main. Jobs: Node (api-gateway y microservicio: npm ci, npm audit --audit-level=high, node --check y arranque con prueba de /health en Linux), Docker (build de las dos imagenes, sin publicar) y Terraform (fmt -check, init -backend=false, validate). Probado: los 4 checks en verde.
+- Versiones de acciones usadas (tomadas de otros repos, no de documentacion oficial): checkout v6, setup-node v6, setup-buildx v4, build-push v7, setup-terraform v4.
+- PENDIENTE de la etapa 10: (1) hacer obligatorio el CI en la proteccion de main (Settings > Branches: Require status checks, con los 4 nombres de los jobs); (2) escribir deploy-qa.yml (automatico), deploy-uat.yml y deploy-production.yml (con aprobacion manual por GitHub Environments), autenticacion con Google sin claves guardadas (Workload Identity Federation, a VERIFICAR en la documentacion). Los deploy no se pueden probar hasta abrir la cuenta de Google Cloud.
+- Despues: abrir cuenta GCP (6), desplegar (7), monitoreo y seguridad (11), completar costos (12), documento final (13).
