@@ -1,0 +1,116 @@
+# Integración continua: se ejecuta en cada Pull Request hacia main y en cada push a main.
+# Corre en Linux, igual que los contenedores y la nube. Si algo falla, el Pull Request lo muestra.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Permisos mínimos: este flujo solo necesita leer el código
+permissions:
+  contents: read
+
+# Si subís cambios nuevos al mismo Pull Request, cancela la ejecución anterior
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  node:
+    name: Node (${{ matrix.carpeta }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - carpeta: api-gateway
+            archivo: gateway.js
+            puerto: 8000
+          - carpeta: microservicio-turnos
+            archivo: src/app.js
+            puerto: 3001
+    defaults:
+      run:
+        working-directory: ${{ matrix.carpeta }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ${{ matrix.carpeta }}/package-lock.json
+
+      - name: Instalar dependencias (igual que en Docker)
+        run: npm ci
+
+      - name: Auditar vulnerabilidades (falla si hay altas o críticas)
+        run: npm audit --audit-level=high
+
+      - name: Revisar la sintaxis de todos los archivos JavaScript
+        run: find . -name node_modules -prune -o -name "*.js" -print0 | xargs -0 -n1 node --check
+
+      # Arranca el programa en Linux (acá se detectan errores de mayúsculas en los nombres de
+      # archivo) y comprueba que /health responda. Sin base de datos el programa igual arranca.
+      - name: Arrancar y probar /health
+        env:
+          PORT: ${{ matrix.puerto }}
+        run: |
+          node ${{ matrix.archivo }} &
+          PID=$!
+          trap "kill $PID" EXIT
+          sleep 4
+          curl --fail --silent --show-error http://localhost:${{ matrix.puerto }}/health
+
+  docker:
+    name: Construir imágenes Docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Imagen del microservicio
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: microservicio-turnos/Dockerfile
+          push: false
+          tags: turnos-microservicio:ci
+          cache-from: type=gha,scope=microservicio
+          cache-to: type=gha,scope=microservicio,mode=max
+
+      - name: Imagen del gateway
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: api-gateway/Dockerfile
+          push: false
+          tags: turnos-gateway:ci
+          cache-from: type=gha,scope=gateway
+          cache-to: type=gha,scope=gateway,mode=max
+
+  terraform:
+    name: Terraform (formato y validación)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infraestructura
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.2
+
+      - name: Formato
+        run: terraform fmt -check -recursive
+
+      - name: Inicializar (sin conectarse a la nube)
+        run: terraform init -backend=false
+
+      - name: Validar
+        run: terraform validate
