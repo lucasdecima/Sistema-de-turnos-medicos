@@ -1,0 +1,10 @@
+# Valores propios de prod. __DB_SERVER__ lo reemplaza el pipeline con la variable DB_SERVER del ambiente.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: turnos-config
+data:
+  DB_SERVER: "__DB_SERVER__"
+  DB_NAME: SistemaTurnosDB
+  DB_USER: app_turnos_prod
+  DB_TRUST_CERT: "true"

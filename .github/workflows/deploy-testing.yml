@@ -1,0 +1,25 @@
+# QA (Testing): se despliega SOLO cuando el CI de main termina en verde. Construye las imágenes.
+# No hace nada hasta que exista la variable de repositorio DESPLIEGUE_ACTIVO = true.
+name: Desplegar a QA
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  qa:
+    if: >-
+      vars.DESPLIEGUE_ACTIVO == 'true' &&
+      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    uses: ./.github/workflows/deploy-reutilizable.yml
+    with:
+      entorno: qa
+      version: ${{ github.event.workflow_run.head_sha || github.sha }}
+      construir: true

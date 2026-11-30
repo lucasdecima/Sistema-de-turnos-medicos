@@ -1,0 +1,23 @@
+# Producción: se despliega a mano y con aprobación. Usa la MISMA imagen que se probó en QA y UAT.
+# No hace nada hasta que exista la variable de repositorio DESPLIEGUE_ACTIVO = true.
+name: Desplegar a Producción
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Etiqueta de la imagen a desplegar (el SHA del commit que se probó en UAT)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  prod:
+    if: vars.DESPLIEGUE_ACTIVO == 'true'
+    uses: ./.github/workflows/deploy-reutilizable.yml
+    with:
+      entorno: prod
+      version: ${{ inputs.version }}

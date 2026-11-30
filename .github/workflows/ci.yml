@@ -114,3 +114,16 @@ jobs:
 
       - name: Validar
         run: terraform validate
+  kubernetes:
+    name: Kubernetes (manifiestos)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Generar cada ambiente (comprueba que los archivos y los patches estén bien)
+        run: |
+          kubectl kustomize kubernetes/base > /dev/null
+          for entorno in qa uat prod; do
+            kubectl kustomize kubernetes/overlays/$entorno > /dev/null
+            echo "overlay $entorno OK"
+          done

@@ -1,0 +1,10 @@
+# Valores propios de uat. __DB_SERVER__ lo reemplaza el pipeline con la variable DB_SERVER del ambiente.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: turnos-config
+data:
+  DB_SERVER: "__DB_SERVER__"
+  DB_NAME: SistemaTurnosDB_UAT
+  DB_USER: app_turnos_uat
+  DB_TRUST_CERT: "true"

@@ -1,0 +1,81 @@
+# Flujo reutilizable: lo llaman deploy-testing, deploy-uat y deploy-production.
+# Despliega UNA versión (etiqueta de imagen) en UN ambiente.
+name: Desplegar (reutilizable)
+
+on:
+  workflow_call:
+    inputs:
+      entorno:
+        description: "qa, uat o prod"
+        required: true
+        type: string
+      version:
+        description: "Etiqueta de la imagen: el SHA del commit"
+        required: true
+        type: string
+      construir:
+        description: "true = construir y publicar las imágenes (solo QA); false = usar las ya publicadas"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write   # necesario para autenticarse con Google sin claves guardadas
+
+jobs:
+  desplegar:
+    name: Desplegar en ${{ inputs.entorno }}
+    runs-on: ubuntu-latest
+    # El "environment" de GitHub aplica las reglas de aprobación manual del ambiente
+    environment: ${{ inputs.entorno }}
+    env:
+      REGISTRO: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/turnos
+      VERSION: ${{ inputs.version }}
+      ENTORNO: ${{ inputs.entorno }}
+      DB_SERVER: ${{ vars.DB_SERVER }}
+      DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.version }}
+
+      - name: Autenticarse con Google Cloud (sin claves guardadas)
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Construir y publicar las imágenes
+        if: inputs.construir
+        run: |
+          gcloud auth configure-docker ${{ vars.GCP_REGION }}-docker.pkg.dev --quiet
+          docker build -f microservicio-turnos/Dockerfile -t "$REGISTRO/turnos-microservicio:$VERSION" .
+          docker build -f api-gateway/Dockerfile -t "$REGISTRO/turnos-gateway:$VERSION" .
+          docker push "$REGISTRO/turnos-microservicio:$VERSION"
+          docker push "$REGISTRO/turnos-gateway:$VERSION"
+
+      - name: Conectarse al clúster de Kubernetes
+        uses: google-github-actions/get-gke-credentials@v2
+        with:
+          cluster_name: ${{ vars.GKE_CLUSTER }}
+          location: ${{ vars.GCP_REGION }}
+
+      - name: Crear los namespaces y el Secret con la contraseña de la base
+        run: |
+          kubectl apply -f kubernetes/namespaces.yaml
+          kubectl create secret generic turnos-db --namespace "$ENTORNO" \
+            --from-literal=DB_PASSWORD="$DB_PASSWORD" --dry-run=client -o yaml | kubectl apply -f -
+
+      - name: Desplegar la aplicación
+        run: |
+          kubectl kustomize "kubernetes/overlays/$ENTORNO" \
+            | sed -e "s|turnos-microservicio:0.1|$REGISTRO/turnos-microservicio:$VERSION|g" \
+                  -e "s|turnos-gateway:0.1|$REGISTRO/turnos-gateway:$VERSION|g" \
+                  -e "s|__DB_SERVER__|$DB_SERVER|g" \
+            | kubectl apply -f -
+
+      - name: Esperar a que los pods estén listos
+        run: |
+          kubectl rollout status deployment/turnos --namespace "$ENTORNO" --timeout=300s
+          kubectl rollout status deployment/gateway --namespace "$ENTORNO" --timeout=300s
