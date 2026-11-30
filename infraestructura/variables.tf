@@ -26,3 +26,9 @@ variable "proteger_borrado" {
   type        = bool
   default     = false
 }
+
+variable "repositorio_github" {
+  description = "Repositorio de GitHub autorizado a desplegar (dueño/nombre)"
+  type        = string
+  default     = "lucasdecima/Sistema-de-turnos-medicos"
+}
