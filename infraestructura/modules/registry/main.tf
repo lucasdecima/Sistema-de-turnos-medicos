@@ -13,3 +13,7 @@ resource "google_artifact_registry_repository" "imagenes" {
 output "url" {
   value = "${var.region}-docker.pkg.dev/${google_artifact_registry_repository.imagenes.project}/${google_artifact_registry_repository.imagenes.repository_id}"
 }
+
+output "repositorio" {
+  value = google_artifact_registry_repository.imagenes.repository_id
+}

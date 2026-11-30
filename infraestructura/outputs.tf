@@ -18,3 +18,13 @@ output "db_noprod_contrasenas" {
   value       = module.db_noprod.contrasenas_usuarios
   sensitive   = true
 }
+
+output "workload_identity_provider" {
+  description = "Va en la variable de GitHub WORKLOAD_IDENTITY_PROVIDER"
+  value       = module.github.workload_identity_provider
+}
+
+output "service_account" {
+  description = "Va en la variable de GitHub GCP_SERVICE_ACCOUNT"
+  value       = module.github.service_account
+}

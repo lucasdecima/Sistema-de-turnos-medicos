@@ -6,6 +6,10 @@ locals {
     "sqladmin.googleapis.com",
     "servicenetworking.googleapis.com",
     "artifactregistry.googleapis.com",
+    "iam.googleapis.com",
+    "iamcredentials.googleapis.com",
+    "sts.googleapis.com",
+    "cloudresourcemanager.googleapis.com",
   ])
 }
 
@@ -64,4 +68,14 @@ module "db_prod" {
     prod = "SistemaTurnosDB"
   }
   depends_on = [module.networking]
+}
+
+# Acceso de GitHub Actions a Google Cloud sin claves guardadas
+module "github" {
+  source               = "./modules/github"
+  project_id           = var.project_id
+  region               = var.region
+  repositorio_github   = var.repositorio_github
+  registry_repositorio = module.registry.repositorio
+  depends_on           = [google_project_service.apis]
 }
