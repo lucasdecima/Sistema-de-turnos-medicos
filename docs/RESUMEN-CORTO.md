@@ -1,0 +1,13 @@
+# RESUMEN CORTO (para retomar en un chat nuevo)
+Proyecto: Sistema de Turnos Medicos de UNA doctora (Dra. Paula Barrionuevo). Datos ficticios. Fase 4 academica (Infra, DevOps, Ambientes). Repo: github.com/lucasdecima/Sistema-de-turnos-medicos (GitHub Flow, main protegida, CI obligatorio).
+
+STACK: Node/Express; gateway (8000, sirve la pagina) + microservicio (2 copias) sobre SQL Server 2022 (Docker, contenedor sqlturnos). Tablas Pacientes/Turnos, indice unico (Fecha,Hora) WHERE Estado='confirmado'. Scripts en base-datos/.
+LOCAL: docker compose up -d (http://localhost:8000). Kubernetes local (Docker Desktop, kind): kubectl apply -k kubernetes/base -n qa ; kubectl port-forward svc/gateway 8000:8000 -n qa. Verificar kubectl config current-context = docker-desktop (ignorar el contexto viejo de AWS).
+
+HECHO: etapas 1,2,3,4,5,8; 9 (Terraform en infraestructura/, validado, sin plan/apply); 10 (ci.yml con 5 checks; deploy-reutilizable/testing/uat/production.yml y kubernetes/overlays qa/uat/prod con Kustomize, inactivos hasta DESPLIEGUE_ACTIVO=true); 12 parcial (costos).
+DECISIONES: nube = Google Cloud (no AWS). 1 cluster GKE Autopilot con namespaces qa/uat/prod; Cloud SQL SQL Server EXPRESS (licencia 0): 1 instancia no-prod (QA+UAT) y 1 prod (apagada por defecto). Desplegar de verdad un solo ambiente y destruir con Terraform despues. Prueba GCP: 300 USD/90 dias: NO abrir la cuenta hasta tener todo listo. Costo estimado de un ambiente: ~63 USD/mes (region Iowa).
+NO VERIFICADO: precios de otras regiones; tamano minimo/HA/limites de Cloud SQL Express (supuestos SQLSERVER_2022_EXPRESS y db-custom-1-3840); balanceador, registro, CDN, logs; get-gke-credentials@v2 y permisos GKE; TLS a Cloud SQL con DB_TRUST_CERT=true; normas argentinas de datos personales.
+
+PENDIENTE (en orden): 1) Terraform: modulo de acceso sin claves (Workload Identity Federation + cuenta de servicio con permisos). 2) Abrir cuenta GCP, presupuesto con alertas y seguridad basica (etapa 6). 3) terraform plan/apply, cargar variables de GitHub (GCP_PROJECT_ID, GCP_REGION, WORKLOAD_IDENTITY_PROVIDER, GCP_SERVICE_ACCOUNT, GKE_CLUSTER, DESPLIEGUE_ACTIVO; por ambiente DB_SERVER y secreto DB_PASSWORD), crear tablas y permisos en las bases (etapa 7). 4) Monitoreo y seguridad (11). 5) Completar costos (12). 6) Documento final (13); el informe anterior en Claude Docs esta desactualizado (habla de AWS).
+
+REGLAS: un paso a la vez; respuestas CORTAS; sin repetir resumenes; explicar simple en espanol; comandos para Git Bash; nunca pegar contrasenas; avisar antes de gastar; verificar versiones en la documentacion antes de dar comandos.

@@ -60,3 +60,8 @@ Un paso a la vez, explicaciones simples en espanol, comandos para Git Bash, nunc
 - Versiones de acciones usadas (tomadas de otros repos, no de documentacion oficial): checkout v6, setup-node v6, setup-buildx v4, build-push v7, setup-terraform v4.
 - PENDIENTE de la etapa 10: (1) hacer obligatorio el CI en la proteccion de main (Settings > Branches: Require status checks, con los 4 nombres de los jobs); (2) escribir deploy-qa.yml (automatico), deploy-uat.yml y deploy-production.yml (con aprobacion manual por GitHub Environments), autenticacion con Google sin claves guardadas (Workload Identity Federation, a VERIFICAR en la documentacion). Los deploy no se pueden probar hasta abrir la cuenta de Google Cloud.
 - Despues: abrir cuenta GCP (6), desplegar (7), monitoreo y seguridad (11), completar costos (12), documento final (13).
+
+## Actualizacion (etapa 10 hecha)
+- Workflows de despliegue: deploy-reutilizable.yml, deploy-testing.yml (QA automatico tras el CI de main, construye imagenes), deploy-uat.yml y deploy-production.yml (manuales, con aprobacion). Inactivos hasta que exista la variable de repositorio DESPLIEGUE_ACTIVO=true.
+- Ambientes con Kustomize: kubernetes/base/kustomization.yaml y kubernetes/overlays/qa|uat|prod. Despliegue local ahora: kubectl apply -k kubernetes/base -n qa
+- CI con 5 checks en verde (4 obligatorios + Kubernetes manifiestos).
