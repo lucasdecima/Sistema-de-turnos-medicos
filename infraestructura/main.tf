@@ -79,3 +79,12 @@ module "github" {
   registry_repositorio = module.registry.repositorio
   depends_on           = [google_project_service.apis]
 }
+
+# IP publica fija para el balanceador del gateway. El Ingress la usa con la anotacion
+# kubernetes.io/ingress.global-static-ip-name = turnos-gateway-ip.
+# Terraform destroy la libera, asi no queda cobrando.
+resource "google_compute_global_address" "gateway" {
+  name         = "turnos-gateway-ip"
+  address_type = "EXTERNAL"
+  depends_on   = [google_project_service.apis]
+}

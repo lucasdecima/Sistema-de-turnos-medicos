@@ -28,3 +28,8 @@ output "service_account" {
   description = "Va en la variable de GitHub GCP_SERVICE_ACCOUNT"
   value       = module.github.service_account
 }
+
+output "gateway_ip" {
+  description = "IP publica del gateway. Sirve para generar el certificado autofirmado y para entrar por https://IP"
+  value       = google_compute_global_address.gateway.address
+}
