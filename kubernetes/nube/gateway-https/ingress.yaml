@@ -1,0 +1,20 @@
+# Expone el gateway a internet por HTTPS con un balanceador de Google (solo en GKE).
+# Certificado autofirmado: vive en el Secret "gateway-tls", que NO esta en el repositorio.
+# La IP estatica "turnos-gateway-ip" la reserva Terraform.
+# El chequeo de salud lo crea GKE a partir del readiness probe del gateway (/health).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: gateway
+  annotations:
+    kubernetes.io/ingress.class: "gce"
+    kubernetes.io/ingress.global-static-ip-name: "turnos-gateway-ip"
+    kubernetes.io/ingress.allow-http: "false"
+spec:
+  tls:
+    - secretName: gateway-tls
+  defaultBackend:
+    service:
+      name: gateway
+      port:
+        number: 8000
