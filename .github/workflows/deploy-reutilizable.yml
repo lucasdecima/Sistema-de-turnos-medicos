@@ -35,6 +35,8 @@ jobs:
       ENTORNO: ${{ inputs.entorno }}
       DB_SERVER: ${{ vars.DB_SERVER }}
       DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+      # Solo se define en el ambiente que se expone a internet (IP reservada por Terraform)
+      GATEWAY_IP: ${{ vars.GATEWAY_IP }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -56,7 +58,7 @@ jobs:
           docker push "$REGISTRO/turnos-gateway:$VERSION"
 
       - name: Conectarse al clúster de Kubernetes
-        uses: google-github-actions/get-gke-credentials@v2
+        uses: google-github-actions/get-gke-credentials@v3
         with:
           cluster_name: ${{ vars.GKE_CLUSTER }}
           location: ${{ vars.GCP_REGION }}
@@ -75,7 +77,40 @@ jobs:
                   -e "s|__DB_SERVER__|$DB_SERVER|g" \
             | kubectl apply -f -
 
+      - name: Crear las tablas en la base (Job)
+        run: |
+          # Un Job no se puede modificar una vez creado: se borra el anterior y se crea de nuevo
+          kubectl delete job crear-tablas --namespace "$ENTORNO" --ignore-not-found
+          kubectl apply -k kubernetes/jobs/crear-tablas --namespace "$ENTORNO"
+          if ! kubectl wait --for=condition=complete job/crear-tablas --namespace "$ENTORNO" --timeout=600s; then
+            kubectl logs job/crear-tablas --namespace "$ENTORNO" || true
+            kubectl describe job crear-tablas --namespace "$ENTORNO" || true
+            exit 1
+          fi
+          kubectl logs job/crear-tablas --namespace "$ENTORNO"
+
+      - name: Exponer el gateway por HTTPS (solo si el ambiente tiene GATEWAY_IP)
+        if: ${{ vars.GATEWAY_IP != '' }}
+        run: |
+          # Certificado autofirmado, válido 90 días. Solo se crea si el Secret no existe.
+          # La clave privada no se guarda en el repositorio.
+          if ! kubectl get secret gateway-tls --namespace "$ENTORNO" > /dev/null 2>&1; then
+            openssl req -x509 -newkey rsa:2048 -nodes -days 90 \
+              -keyout /tmp/tls.key -out /tmp/tls.crt \
+              -subj "/CN=turnos-gateway" -addext "subjectAltName=IP:$GATEWAY_IP"
+            kubectl create secret tls gateway-tls --namespace "$ENTORNO" \
+              --cert=/tmp/tls.crt --key=/tmp/tls.key
+            rm -f /tmp/tls.key /tmp/tls.crt
+          fi
+          kubectl apply -k kubernetes/nube/gateway-https --namespace "$ENTORNO"
+
       - name: Esperar a que los pods estén listos
         run: |
-          kubectl rollout status deployment/turnos --namespace "$ENTORNO" --timeout=300s
-          kubectl rollout status deployment/gateway --namespace "$ENTORNO" --timeout=300s
+          kubectl rollout status deployment/turnos --namespace "$ENTORNO" --timeout=600s
+          kubectl rollout status deployment/gateway --namespace "$ENTORNO" --timeout=600s
+
+      - name: Mostrar el acceso público
+        if: ${{ vars.GATEWAY_IP != '' }}
+        run: |
+          kubectl get ingress gateway --namespace "$ENTORNO"
+          echo "Entrar por https://$GATEWAY_IP (el balanceador puede tardar varios minutos en quedar listo)"
