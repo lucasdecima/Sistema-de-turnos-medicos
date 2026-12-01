@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - job.yaml
+# Convierte el script SQL en un ConfigMap que el Job monta como archivo
+configMapGenerator:
+  - name: sql-tablas
+    files:
+      - 01-tablas.sql
