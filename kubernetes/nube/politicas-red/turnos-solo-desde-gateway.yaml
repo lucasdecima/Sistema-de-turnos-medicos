@@ -1,0 +1,21 @@
+# Solo los pods del gateway pueden llegar al microservicio (puerto 3001).
+# Sin namespaceSelector, "gateway" se refiere solo al mismo namespace.
+# GKE Autopilot aplica NetworkPolicy por defecto (Dataplane V2). Solo se usa en GKE.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: turnos-solo-desde-gateway
+spec:
+  podSelector:
+    matchLabels:
+      app: turnos
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: gateway
+      ports:
+        - protocol: TCP
+          port: 3001

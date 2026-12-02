@@ -103,6 +103,9 @@ jobs:
             rm -f /tmp/tls.key /tmp/tls.crt
           fi
           kubectl apply -k kubernetes/nube/gateway-https --namespace "$ENTORNO"
+      - name: Aplicar la política de red (solo el gateway puede llegar al microservicio)
+        run: |
+          kubectl apply -k kubernetes/nube/politicas-red --namespace "$ENTORNO"
 
       - name: Esperar a que los pods estén listos
         run: |
