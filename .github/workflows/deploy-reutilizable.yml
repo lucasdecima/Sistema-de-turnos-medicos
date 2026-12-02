@@ -65,7 +65,7 @@ jobs:
 
       - name: Crear los namespaces y el Secret con la contraseña de la base
         run: |
-          kubectl apply -f kubernetes/namespaces.yaml
+          kubectl get namespace "$ENTORNO" > /dev/null 2>&1 || kubectl apply -f kubernetes/namespaces.yaml
           kubectl create secret generic turnos-db --namespace "$ENTORNO" \
             --from-literal=DB_PASSWORD="$DB_PASSWORD" --dry-run=client -o yaml | kubectl apply -f -
 
